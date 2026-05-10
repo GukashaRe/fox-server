@@ -17,9 +17,17 @@ futures-util = "0.3.32"
 reqwest = { version = "0.13.2", features = ["json"] }
 ratelimit = "0.10.0"
 ron = "0.12.0"
+[profile.dev]
+# 开发时追求编译速度，不优化
+opt-level = 0
+debug = true
+overflow-checks = true  # 开发时保留安全检查
+lto = false
+
 [profile.release]
+# 发布时平衡体积和编译时间
 lto = "thin"
-opt-level = "z"
+opt-level = 3           # 改为 3，优化运行速度
 panic = "abort"
 debug = false
 overflow-checks = false

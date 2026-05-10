@@ -20,14 +20,32 @@ jobs:
       - name: Cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Build
-        run: cargo build --release
+      # 生成 timing 报告并编译
+      - name: Build with timing report
+        run: cargo build --release --timings
 
-      - name: List files (debug)
-        run: ls -la target/release/
+      # 列出所有生成的文件
+      - name: List generated files
+        run: |
+          echo "=== Timing Reports ==="
+          ls -la *.html 2>/dev/null || echo "No HTML files"
+          ls -la *.svg 2>/dev/null || echo "No SVG files"
+          echo ""
+          echo "=== Binary ==="
+          ls -la target/release/
 
+      # 上传 timing 报告
+      - name: Upload timing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: timing-report
+          path: |
+            *.html
+            *.svg
+
+      # 上传二进制文件
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: foxserver
-          path: target/release/foxapi  # 修复：实际的二进制文件名是 foxapi
+          path: target/release/foxapi
