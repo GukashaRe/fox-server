@@ -4,7 +4,8 @@ use actix_web::web::{BytesMut, Data, Payload};
 use actix_web::{HttpResponse, Responder, post};
 use chrono::Local;
 use futures_util::StreamExt;
-use log::info;
+use log::{debug, info};
+use reqwest::Request;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, query};
 
@@ -19,10 +20,14 @@ struct BaduserRequest {
 use sqlx::Error as SqlxError;
 
 #[post("/api/v1/group/_debug/napcat/post_msg")]
-async fn receive_stream(mut payload: Payload) -> impl Responder {
+async fn receive_stream(mut payload: Payload, http_request: HttpRequest) -> impl Responder {
     let mut body = BytesMut::new();
-    info!("该端点被调用了!");
-    // Payload 实现了 Stream，可以逐块读取
+    let header = http_request.headers();
+    info!("{}", "-".repeat(50));
+    for (hn, hv) in header {
+        info!("| header - {} | header-v - {:?} |", hn, hv)
+    }
+    info!("{}", "-".repeat(50));
     while let Some(chunk) = payload.next().await {
         match chunk {
             Ok(bytes) => body.extend_from_slice(&bytes),
