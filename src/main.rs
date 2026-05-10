@@ -208,8 +208,7 @@ async fn get_headers(req: HttpRequest) -> impl Responder {
         .iter()
         .map(|(name, value)| {
             (name.as_str().to_string(), {
-                let s = value.to_str().unwrap_or("").to_string();
-                s
+                value.to_str().unwrap_or("").to_string()
             })
         })
         .collect();

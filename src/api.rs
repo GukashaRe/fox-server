@@ -4,8 +4,6 @@ use actix_web::web::{BytesMut, Data, Payload};
 use actix_web::{HttpResponse, Responder, post};
 use chrono::Local;
 use futures_util::StreamExt;
-use log::{debug, info};
-use reqwest::Request;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, query};
 
@@ -23,11 +21,11 @@ use sqlx::Error as SqlxError;
 async fn receive_stream(mut payload: Payload, http_request: HttpRequest) -> impl Responder {
     let mut body = BytesMut::new();
     let header = http_request.headers();
-    info!("{}", "-".repeat(50));
+    println!("{}", "-".repeat(50));
     for (hn, hv) in header {
-        info!("| header - {} | header-v - {:?} |", hn, hv)
+        println!("| header - {} | header-v - {:?} |", hn, hv)
     }
-    info!("{}", "-".repeat(50));
+    println!("{}", "-".repeat(50));
     while let Some(chunk) = payload.next().await {
         match chunk {
             Ok(bytes) => body.extend_from_slice(&bytes),
