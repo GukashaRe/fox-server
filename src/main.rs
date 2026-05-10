@@ -293,7 +293,7 @@ async fn init_cache() {
 async fn main() -> std::io::Result<()> {
     init_cache().await;
     // 把 shutdown_tx 传给后台任务，让它能收到关闭信号
-
+    env_logger::init();
     let pool = init_db_pool().await.expect("数据库连接失败");
     let ipspool = init_ipdb_pool().await.expect("ip数据库连接失败！");
     tokio::spawn(middleware::sync_blacklist_task(Arc::new(ipspool.clone())));

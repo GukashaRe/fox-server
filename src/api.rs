@@ -4,6 +4,7 @@ use actix_web::web::{BytesMut, Data, Payload};
 use actix_web::{HttpResponse, Responder, post};
 use chrono::Local;
 use futures_util::StreamExt;
+use log::info;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, query};
 
@@ -20,7 +21,7 @@ use sqlx::Error as SqlxError;
 #[post("/api/v1/group/_debug/napcat/post_msg")]
 async fn receive_stream(mut payload: Payload) -> impl Responder {
     let mut body = BytesMut::new();
-
+    info!("该端点被调用了!");
     // Payload 实现了 Stream，可以逐块读取
     while let Some(chunk) = payload.next().await {
         match chunk {
