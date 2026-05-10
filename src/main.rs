@@ -17,6 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use thiserror::Error;
 
+use crate::api::receive_stream;
 use std::panic::set_hook;
 use tokio::sync::OnceCell;
 use tokio::sync::RwLock as TokioRwLock;
@@ -324,6 +325,7 @@ async fn main() -> std::io::Result<()> {
             .service(root_handle_)
             .service(get_headers)
             .service(gen_glm)
+            .service(receive_stream)
     })
     .bind(("127.0.0.1", 10000))?
     .run()
