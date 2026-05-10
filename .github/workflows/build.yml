@@ -28,8 +28,7 @@ jobs:
       - name: List generated files
         run: |
           echo "=== Timing Reports ==="
-          ls -la *.html 2>/dev/null || echo "No HTML files"
-          ls -la *.svg 2>/dev/null || echo "No SVG files"
+          ls -la target/cargo-timings/ 2>/dev/null || echo "No cargo-timings directory"
           echo ""
           echo "=== Binary ==="
           ls -la target/release/
@@ -39,9 +38,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: timing-report
-          path: |
-            *.html
-            *.svg
+          path: target/cargo-timings/
 
       # 上传二进制文件
       - name: Upload artifact
