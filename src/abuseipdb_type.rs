@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -34,4 +35,35 @@ pub struct IpData {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AbuseIpDBReportRoot {
     pub data: IpData,
+}
+#[allow(dead_code)]
+#[derive(Debug, Serialize, Deserialize, Default)]
+pub struct DomainInfo {
+    pub name: String,
+    pub status: String,
+    pub bulk: bool,
+    #[serde(rename = "preloadedDomain")]
+    pub preloaded_domain: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[allow(dead_code)]
+pub struct ApiResponse {
+    pub errors: Vec<ErrorDetail>,
+    pub warnings: Vec<Value>, // 如果warnings有具体结构
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ErrorDetail {
+    pub code: String,
+    pub summary: String,
+    pub message: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct _WarningDetail {
+    // 根据实际warning结构定义字段
+    // 例如：
+    // pub code: String,
+    // pub message: String,
 }

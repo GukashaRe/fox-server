@@ -11,6 +11,7 @@ use reqwest::header::HeaderMap;
 use reqwest::tls::Version;
 use sqlx::types::ipnetwork::IpNetwork;
 use sqlx::{PgPool, Row, query};
+use std::collections::HashMap;
 use std::future::{Ready, ready};
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
@@ -125,11 +126,11 @@ where
             .map(|s| s.split(',').next().unwrap_or(s).trim())
             .unwrap_or("0.0.0.0")
             .to_string();
-
+        let _ip_clone = client_ip.clone();
         println!(
             "-Client IP {},path  {}",
             client_ip,
-            req_ref.request().path()
+            req_ref.request().path(),
         );
         if self.is_trusted(&client_ip) {
             println!("✅ 信任IP段 {} 直接放行", client_ip);
@@ -164,6 +165,7 @@ where
                     println!("..Ip {} 命中于内存,放行", client_ip);
                     Ok(fut.await.unwrap())
                 } else {
+                    let _ = String::from("666").clone();
                     println!("..Ip {} 命中于内存,拦截", client_ip);
                     Err(actix_web::error::ErrorForbidden(
                         "IP is blacklisted-Hit By Memory",
@@ -253,28 +255,27 @@ where
 pub async fn sync_blacklist_task(pool: Arc<PgPool>) {
     // 每 30 秒同步一次数据库中的黑名单到内存
     use tokio::time::{self, Duration};
-    let mut interval = time::interval(Duration::from_secs(45));
-
+    let mut interval = time::interval(Duration::from_hours(1));
+    interval.set_missed_tick_behavior(time::MissedTickBehavior::Delay);
     loop {
         interval.tick().await;
-
-        // 从数据库捞出所有高风险 IP
         let rows =
             sqlx::query("SELECT ip FROM abuseip_blacklist_full WHERE abuse_confidence_score > 40")
                 .fetch_all(pool.as_ref())
                 .await;
-
         match rows {
             Ok(ips) => {
-                let mut mp = CACHEMAP.get().unwrap().write().await;
                 let count = ips.len();
-
+                let mut new_map = HashMap::with_capacity(ips.len());
                 for row in ips {
-                    let ip: std::net::IpAddr = row.get("ip");
+                    let ip: IpAddr = row.get("ip");
                     // 标记为 false (拦截)
-                    mp.insert(ip.to_string(), false);
+                    new_map.insert(ip.to_string(), false);
                 }
                 println!("--后台同步完成: 已加载 {} 条黑名单到内存", count);
+                let mut mp = CACHEMAP.get().unwrap().write().await;
+                *mp = new_map;
+                drop(mp)
             }
             Err(e) => eprintln!("--后台同步失败: {:?}", e),
         }
