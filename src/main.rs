@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use thiserror::Error;
 
-use crate::api::receive_stream;
+use crate::api::{receive_stream, user_login, user_register};
 use std::panic::set_hook;
 use tokio::sync::OnceCell;
 use tokio::sync::RwLock as TokioRwLock;
@@ -37,6 +37,8 @@ enum ApiError {
 
     #[error("找不到请求的服务")]
     ServiceNotFound,
+    #[error("服务器内部错误")]
+    InternalError,
 }
 
 impl actix_web::error::ResponseError for ApiError {
@@ -65,6 +67,13 @@ impl actix_web::error::ResponseError for ApiError {
                 {
                     "code":10404,
                     "message": "我没找到这个服务，也许他并不存在——oh no原来被狐狸吃掉了啊",
+                    "data":null
+                }
+            )),
+            ApiError::InternalError => HttpResponse::InternalServerError().json(json!(
+                                {
+                    "code":10500,
+                    "message": "狐务器遇到未知问题",
                     "data":null
                 }
             )),
@@ -326,6 +335,8 @@ async fn main() -> std::io::Result<()> {
             .service(get_headers)
             .service(gen_glm)
             .service(receive_stream)
+            .service(user_login)
+            .service(user_register)
     })
     .bind(("127.0.0.1", 10000))?
     .run()

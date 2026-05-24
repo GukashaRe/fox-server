@@ -19,6 +19,8 @@ ratelimit = "0.10.0"
 ron = "0.12.0"
 log = "0.4.29"
 env_logger = "0.11.10"
+bcrypt = "0.15"
+jsonwebtoken = "9.3"
 [profile.dev]
 # 开发时追求编译速度，不优化
 opt-level = 0
