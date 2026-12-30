@@ -56,7 +56,7 @@ pub async fn get_blocklist_qq_user_id(
     Ok(HttpResponse::Ok().json(resp))
 }
 
-#[post("/api/get_blacklist")]
+#[post("/api/add_blacklist_user")]
 pub async fn post_blacklist_user(
     user_ip: UserIP,
     database: Data<PgPool>,
