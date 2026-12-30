@@ -65,5 +65,5 @@ pub async fn post_blacklist_user(
     if request_data.access_token.is_empty() {
         return Err(ErrorUnauthorized("未提供有效的访问令牌"));
     }
-    Ok(HttpResponse::Ok().finish())
+    Ok(HttpResponse::InternalServerError().body("未实现"))
 }
