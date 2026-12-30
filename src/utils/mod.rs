@@ -1,3 +1,5 @@
+#![allow(clippy::collapsible_if)]
+
 pub mod code;
 
 use actix_web::dev::ServiceRequest;
@@ -9,10 +11,10 @@ pub struct UserIP(pub String);
 
 pub fn get_client_ip(req: &ServiceRequest) -> String {
     // 优先从代理头拿
-    if let Some(xff) = req.headers().get("X-Forwarded-For") {
-        if let Ok(val) = xff.to_str() {
+    if let Some(s) = req.headers().get("X-Forwarded-For") {
+        if let Ok(val) =  s.to_str() {
             if let Some(ip) = val.split(',').next() {
-                return ip.trim().to_string();
+                ip.trim().to_string();
             }
         }
     }
