@@ -12,7 +12,7 @@ pub struct UserIP(pub String);
 pub fn get_client_ip(req: &ServiceRequest) -> String {
     // 优先从代理头拿
     if let Some(s) = req.headers().get("X-Forwarded-For") {
-        if let Ok(val) =  s.to_str() {
+        if let Ok(val) = s.to_str() {
             if let Some(ip) = val.split(',').next() {
                 ip.trim().to_string();
             }
