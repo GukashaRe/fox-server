@@ -20,7 +20,7 @@ macro_rules! register_api_routes {
     };
 }
 
-register_api_routes!(api::get_blocklist_qq_user_id, api::post_blacklist_user,);
+register_api_routes!(api::get_blocklist_qq_user_id, api::post_blacklist_user, api::todo);
 
 #[cfg(test)]
 mod tests {

@@ -4,7 +4,7 @@ use actix_web::{HttpResponse, get, post};
 use crate::api_interface::request::AddQQBlackListSingle;
 use crate::api_interface::respond::{QQRespond, RespondRoot};
 use crate::utils::code::{NOTFOUND, OK};
-use actix_web::error::ErrorUnauthorized;
+use actix_web::error::{ErrorServiceUnavailable, ErrorUnauthorized};
 use actix_web::web::{Data, Json, Query};
 use actix_web::{Error, error::ErrorInternalServerError};
 use chrono::{NaiveDateTime, TimeZone, Utc};
@@ -120,4 +120,9 @@ pub async fn post_blacklist_user(
     };
 
     Ok(HttpResponse::Ok().json(resp))
+}
+
+#[post("/api/")]
+pub async fn todo() -> Result<HttpResponse, Error> {
+    Err(ErrorServiceUnavailable("施工中"))
 }
