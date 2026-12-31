@@ -1,6 +1,7 @@
 #![allow(clippy::collapsible_if)]
 
 pub mod code;
+pub mod fetch_ip;
 
 use actix_web::dev::ServiceRequest;
 use actix_web::{FromRequest, HttpMessage, HttpRequest};

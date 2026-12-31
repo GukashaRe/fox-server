@@ -70,9 +70,6 @@ pub async fn post_blacklist_user(
     if request_data.access_token.is_empty() {
         return Err(ErrorUnauthorized("未提供有效的访问令牌"));
     }
-
-    // 1. 鉴权：token 必须存在 + enabled + 未过期（过期判断放 SQL，NULL=永不过期）
-    //    查不到（不存在/未启用/已过期）统一返回 401，不泄露具体原因
     let token_row = sqlx::query(
         "SELECT token_uuid \
          FROM access_token \
