@@ -10,10 +10,11 @@
 ## 功能
 
 - **QQ 群黑名单查询**：通过 `GET /api/get_blacklist` 按 QQ 号查询群黑名单记录。
-- **黑名单写入逻辑**：`src/api_interface/api.rs` 中提供了 `POST /api/add_blacklist_user` 处理函数和 `access_token` 校验逻辑。
+- **QQ 群黑名单写入**：通过 `POST /api/add_blacklist_user` 校验访问令牌并写入群黑名单。
 - **数据库自动迁移**：服务启动时自动执行 `migrations/` 中尚未应用的 SQLx 迁移。
 - **客户端 IP 记录**：`GukashaService` 中间件优先读取 `X-Forwarded-For` 的首个地址，否则使用连接的对端地址。
-- **CI 自动构建**：GitHub Actions 使用最新稳定版 Rust 构建 Linux release 二进制，并缓存 Cargo 依赖与编译产物。
+- **CI 自动构建**：GitHub Actions 使用最新稳定版 Rust 运行测试并构建 Linux release 二进制，同时缓存 Cargo 依赖与编译产物。
+- **路由注册防遗漏**：所有路由统一在 `api_interface::configure` 中注册，测试会检查路由处理函数是否全部登记。
 
 ## 技术栈
 
@@ -34,7 +35,7 @@
 ├─ migrations/                   # PostgreSQL 迁移脚本（启动时自动执行）
 ├─ src/
 │  ├─ main.rs                    # 程序入口：读取配置、连接数据库、启动 HTTP 服务
-│  ├─ api_interface/             # API 处理函数、请求与响应结构
+│  ├─ api_interface/             # API 处理函数、请求响应结构、统一路由注册入口
 │  ├─ middleware/mod.rs          # GukashaService 中间件（记录客户端 IP）
 │  └─ utils/                     # IP 提取、状态码等工具
 ├─ build.rs                      # migrations 变化时触发重新编译
@@ -108,9 +109,7 @@ GET /api/get_blacklist?qq=123456789
 
 未命中时 `code` 为 `10404`、`message` 为 `not found`、`data` 为 `null`。
 
-> 当前 `src/main.rs` 只注册了上述 GET 路由。`POST /api/add_blacklist_user` 的处理函数虽然已经存在，但尚未挂载到 Actix 路由；如需启用，请在 `main.rs` 中注册该服务。
-
-### `POST /api/add_blacklist_user`（处理函数已实现，路由尚未注册）
+### `POST /api/add_blacklist_user`
 
 请求体结构：
 
@@ -122,6 +121,12 @@ GET /api/get_blacklist?qq=123456789
 ```
 
 处理函数会校验 `access_token` 表中是否存在启用且未过期的令牌，并在通过后把 QQ 号写入 `group_blacklist`。
+
+### 路由注册与防遗漏
+
+所有 API 路由统一在 `src/api_interface/mod.rs` 的 `register_api_routes!` 列表中登记，由 `configure` 挂载到 `main.rs` 的 Actix 应用。
+
+新增带 `#[get]`、`#[post]` 等路由宏的处理函数后，需要把它加入 `register_api_routes!` 列表。`cargo test --locked` 会扫描 `src/api_interface/api.rs`，如果发现某个路由处理函数没有登记，测试会直接失败并列出遗漏的函数名；CI 会在构建 release 二进制之前运行该测试。
 
 ## GitHub Actions 构建
 
@@ -138,8 +143,9 @@ GET /api/get_blacklist?qq=123456789
 1. `actions/checkout@v7.0.1` 检出代码。
 2. `dtolnay/rust-toolchain@stable` 安装最新稳定版 Rust。
 3. `Swatinem/rust-cache@v2.9.3` 缓存 Cargo registry / git 依赖以及 `target` 编译产物；构建失败时也保留缓存。
-4. 执行 `cargo build --release --locked --timings`。
-5. `actions/upload-artifact@v7.0.2` 上传 `target/release/untitled`，Artifact 名称为 `fox-server-linux-x86_64`，保留 14 天。
+4. 执行 `cargo test --locked`，检查路由处理函数是否全部注册。
+5. 执行 `cargo build --release --locked --timings`。
+6. `actions/upload-artifact@v7.0.2` 上传 `target/release/untitled`，Artifact 名称为 `fox-server-linux-x86_64`，保留 14 天。
 
 在仓库的 **Actions** 页面下载 `fox-server-linux-x86_64`，解压后即可得到 Linux 版服务端可执行文件 `untitled`，用于 GukashaService-linux 的构建或部署流程。
 

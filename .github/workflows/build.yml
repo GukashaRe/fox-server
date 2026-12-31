@@ -64,6 +64,9 @@ jobs:
           cache-targets: "true"
           cache-on-failure: "true"
 
+      - name: Run tests
+        run: cargo test --locked
+
       - name: Build release binary
         run: cargo build --release --locked --timings
 

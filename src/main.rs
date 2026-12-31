@@ -3,7 +3,6 @@ pub mod middleware;
 mod states;
 pub mod utils;
 
-use crate::api_interface::api::get_blocklist_qq_user_id;
 use crate::middleware::GukashaService;
 use actix_cors::Cors;
 use actix_web::middleware::Logger;
@@ -46,7 +45,7 @@ async fn run(pool: Pool<Postgres>) -> Result<()> {
             .wrap(Logger::default())
             .wrap(cors)
             .app_data(pool.clone())
-            .service(get_blocklist_qq_user_id)
+            .configure(api_interface::configure)
     })
     .bind("127.0.0.1:9090")?
     .run()
