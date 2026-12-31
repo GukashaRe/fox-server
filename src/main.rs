@@ -4,7 +4,7 @@ mod states;
 pub mod utils;
 
 use crate::api_interface::api::get_blocklist_qq_user_id;
-use crate::middleware::SayHi;
+use crate::middleware::GukashaService;
 use actix_cors::Cors;
 use actix_web::middleware::Logger;
 use actix_web::web::Data;
@@ -42,7 +42,7 @@ async fn run(pool: Pool<Postgres>) -> Result<()> {
             .allow_any_header()
             .allow_any_method();
         App::new()
-            .wrap(SayHi)
+            .wrap(GukashaService)
             .wrap(Logger::default())
             .wrap(cors)
             .app_data(pool.clone())
