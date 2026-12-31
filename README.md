@@ -125,11 +125,13 @@ GET /api/get_blacklist?qq=123456789
 
 ## GitHub Actions 构建
 
-工作流位于 [`.github/workflows/build.yml`](.github/workflows/build.yml)，在以下情况触发：
+工作流位于 [`.github/workflows/build.yml`](.github/workflows/build.yml)，仅在以下情况触发：
 
-- 向 `main` 或 `master` 推送代码
-- 针对 `main` 或 `master` 创建 Pull Request
+- 向 `main` 或 `master` 推送，并且变更涉及 `src/**`、`migrations/**`、`Cargo.toml`、`Cargo.lock`、`build.rs`、`rust-toolchain`、`rust-toolchain.toml`、`.cargo/**` 或 `.github/workflows/build.yml`
+- 针对 `main` 或 `master` 创建 Pull Request，并且改动涉及上述路径
 - 手动触发（`workflow_dispatch`）
+
+仅修改 `README.md`、`LICENSE`、`.github/dependabot.yml` 等文档或配置不会触发自动构建，以节省 GitHub Actions 额度。同一分支上的新构建会取消仍在运行的旧构建。
 
 构建流程：
 
