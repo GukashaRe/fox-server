@@ -1,0 +1,154 @@
+# fox-server
+
+[![Build](https://github.com/GukashaRe/fox-server/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/GukashaRe/fox-server/actions/workflows/build.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+
+`fox-server` 是用于辅助构建 **GukashaService-linux** 的服务端仓库。它为 GukashaService-linux 提供基于 Rust / Actix Web 的 QQ 群黑名单服务、PostgreSQL 数据迁移，以及配套的 Linux release 构建流水线。
+
+> 本仓库聚焦于服务端实现与 Linux 构建产物，不是 GukashaService-linux 的完整集成或发行仓库。GukashaService-linux 的集成、部署与发行工作应在本仓库产出的接口和二进制基础上进行。
+
+## 功能
+
+- **QQ 群黑名单查询**：通过 `GET /api/get_blacklist` 按 QQ 号查询群黑名单记录。
+- **黑名单写入逻辑**：`src/api_interface/api.rs` 中提供了 `POST /api/add_blacklist_user` 处理函数和 `access_token` 校验逻辑。
+- **数据库自动迁移**：服务启动时自动执行 `migrations/` 中尚未应用的 SQLx 迁移。
+- **客户端 IP 记录**：`GukashaService` 中间件优先读取 `X-Forwarded-For` 的首个地址，否则使用连接的对端地址。
+- **CI 自动构建**：GitHub Actions 使用最新稳定版 Rust 构建 Linux release 二进制，并缓存 Cargo 依赖与编译产物。
+
+## 技术栈
+
+| 组件 | 说明 |
+| --- | --- |
+| 语言 | Rust（edition 2024，stable 工具链） |
+| Web 框架 | Actix Web 4 + actix-cors |
+| 数据库 | PostgreSQL + SQLx（自动迁移） |
+| 运行时 | Tokio |
+| 日志 | env_logger / log |
+| CI | GitHub Actions + `Swatinem/rust-cache` |
+
+## 目录结构
+
+```text
+.
+├─ .github/workflows/build.yml   # release 构建、缓存与产物上传
+├─ migrations/                   # PostgreSQL 迁移脚本（启动时自动执行）
+├─ src/
+│  ├─ main.rs                    # 程序入口：读取配置、连接数据库、启动 HTTP 服务
+│  ├─ api_interface/             # API 处理函数、请求与响应结构
+│  ├─ middleware/mod.rs          # GukashaService 中间件（记录客户端 IP）
+│  └─ utils/                     # IP 提取、状态码等工具
+├─ build.rs                      # migrations 变化时触发重新编译
+├─ Cargo.toml / Cargo.lock       # 依赖与锁定版本
+├─ LICENSE                       # AGPL-3.0 许可证全文
+└─ README.md
+```
+
+## 环境要求
+
+- 最新稳定版 Rust（包含 `cargo`）
+- 可访问的 PostgreSQL 数据库
+- Linux 构建产物由 GitHub Actions 的 `ubuntu-latest` runner 生成
+
+服务默认只监听 `127.0.0.1:9090`。如需从其他主机访问，请通过本机反向代理转发，或自行调整 `src/main.rs` 中的绑定地址。
+
+## 配置
+
+在项目根目录创建 `.env` 文件，至少提供 `DATABASE_URL`：
+
+```dotenv
+DATABASE_URL=postgres://user:password@127.0.0.1:5432/fox_server
+```
+
+- `DATABASE_URL` 为必填项，缺失时服务会直接退出。
+- 服务启动时的 `dotenvy::dotenv().unwrap()` 要求根目录存在 `.env` 文件。
+- `.env` 已被 `.gitignore` 忽略，请勿提交数据库凭据。
+
+## 本地运行
+
+```bash
+# 1. 准备 PostgreSQL 数据库，并写好 .env
+
+# 2. 构建 release 版本
+cargo build --release --locked
+
+# 3. 启动服务（会自动执行 migrations/ 中未应用的迁移）
+./target/release/untitled
+```
+
+也可以直接运行：
+
+```bash
+cargo run --release --locked
+```
+
+## 接口
+
+### `GET /api/get_blacklist`
+
+按 QQ 号查询群黑名单记录。
+
+```http
+GET /api/get_blacklist?qq=123456789
+```
+
+命中时返回示例：
+
+```json
+{
+  "code": 0,
+  "message": "",
+  "data": {
+    "record_id": "00000000-0000-0000-0000-000000000000",
+    "is_group_blacklist": true,
+    "record_time": "2026-01-01T00:00:00Z"
+  },
+  "user_ip": "127.0.0.1"
+}
+```
+
+未命中时 `code` 为 `10404`、`message` 为 `not found`、`data` 为 `null`。
+
+> 当前 `src/main.rs` 只注册了上述 GET 路由。`POST /api/add_blacklist_user` 的处理函数虽然已经存在，但尚未挂载到 Actix 路由；如需启用，请在 `main.rs` 中注册该服务。
+
+### `POST /api/add_blacklist_user`（处理函数已实现，路由尚未注册）
+
+请求体结构：
+
+```json
+{
+  "user_id": 123456789,
+  "access_token": "your-access-token"
+}
+```
+
+处理函数会校验 `access_token` 表中是否存在启用且未过期的令牌，并在通过后把 QQ 号写入 `group_blacklist`。
+
+## GitHub Actions 构建
+
+工作流位于 [`.github/workflows/build.yml`](.github/workflows/build.yml)，在以下情况触发：
+
+- 向 `main` 或 `master` 推送代码
+- 针对 `main` 或 `master` 创建 Pull Request
+- 手动触发（`workflow_dispatch`）
+
+构建流程：
+
+1. `actions/checkout@v7.0.1` 检出代码。
+2. `dtolnay/rust-toolchain@stable` 安装最新稳定版 Rust。
+3. `Swatinem/rust-cache@v2.9.3` 缓存 Cargo registry / git 依赖以及 `target` 编译产物；构建失败时也保留缓存。
+4. 执行 `cargo build --release --locked --timings`。
+5. `actions/upload-artifact@v7.0.2` 上传 `target/release/untitled`，Artifact 名称为 `fox-server-linux-x86_64`，保留 14 天。
+
+在仓库的 **Actions** 页面下载 `fox-server-linux-x86_64`，解压后即可得到 Linux 版服务端可执行文件 `untitled`，用于 GukashaService-linux 的构建或部署流程。
+
+## 许可证
+
+本项目采用 **GNU Affero General Public License v3.0（AGPL-3.0-only）** 开源，完整条款见 [LICENSE](LICENSE)。
+
+简单来说：
+
+- 你可以自由使用、修改和分发本项目。
+- 分发修改后的版本时，必须继续以 AGPL-3.0 提供源代码并保留许可证声明。
+- 如果你修改本项目并通过网络向用户提供服务，必须按 AGPL-3.0 第 13 条的要求向这些用户提供对应源代码。
+
+> 以上仅为便于理解的摘要，不构成法律意见；具体权利义务以 [LICENSE](LICENSE) 全文为准。
