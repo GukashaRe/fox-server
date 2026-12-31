@@ -19,3 +19,8 @@ serde_json = "1.0.157"
 sqlx = { version = "0.9.1", features = ["postgres","migrate","runtime-tokio","uuid","time","chrono"] }
 tokio = { version = "1.55.0", features = ["full"] }
 uuid = "1.30.0"
+
+# Work around MSVC D8050 when compiling C dependencies on Windows 10:
+# do not request debug info for third-party dependencies.
+[profile.dev.package."*"]
+debug = 0

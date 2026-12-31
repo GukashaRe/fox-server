@@ -33,12 +33,14 @@
 .
 ├─ .github/workflows/build.yml   # release 构建、缓存与产物上传
 ├─ migrations/                   # PostgreSQL 迁移脚本（启动时自动执行）
+├─ scripts/
+│  └─ win10-msvc-workaround.ps1  # Windows 10 下绕过 MSVC D8050 的 PowerShell 脚本
 ├─ src/
 │  ├─ main.rs                    # 程序入口：读取配置、连接数据库、启动 HTTP 服务
 │  ├─ api_interface/             # API 处理函数、请求响应结构、统一路由注册入口
 │  ├─ middleware/mod.rs          # GukashaService 中间件（记录客户端 IP）
 │  └─ utils/                     # IP 提取、状态码等工具
-├─ build.rs                      # migrations 变化时触发重新编译
+├─ build.rs                      # migrations 变化时重编；Windows 下调用 Win10 MSVC 检查脚本
 ├─ Cargo.toml / Cargo.lock       # 依赖与锁定版本
 ├─ LICENSE                       # AGPL-3.0 许可证全文
 └─ README.md
@@ -81,6 +83,26 @@ cargo build --release --locked
 ```bash
 cargo run --release --locked
 ```
+
+### Windows 10 / VS 2026 的 MSVC D8050 绕过
+
+在 Windows 10 上使用 VS 2026（MSVC 14.52）时，Cargo 编译 C 依赖可能遇到 `cl.exe` 的 `D8050 ... c1.dll ... debug records` 错误。仓库已在 `Cargo.toml` 中为第三方依赖关闭调试信息：
+
+```toml
+[profile.dev.package."*"]
+debug = 0
+```
+
+该配置在依赖编译前自动生效，普通 `cargo test --locked` 和 `cargo build --locked` 无需额外操作。`build.rs` 会在 Windows 上自动调用 PowerShell 脚本的 `-Check` 模式，如果这项配置丢失会给出 Cargo 警告。
+
+如果仍需要显式关闭本次 dev/test 构建的全部调试信息，可以使用 PowerShell 包装脚本：
+
+```powershell
+.\scripts\win10-msvc-workaround.ps1 test --locked
+.\scripts\win10-msvc-workaround.ps1 build --release --locked
+```
+
+脚本会为本次 Cargo 进程设置 `CARGO_PROFILE_DEV_DEBUG=0`。注意：`build.rs` 在依赖之后运行，子进程设置的环境变量不会回传给父 Cargo，所以环境变量绕过必须在 Cargo 启动前设置；`build.rs` 中的调用只负责检查与提醒。
 
 ## 接口
 
